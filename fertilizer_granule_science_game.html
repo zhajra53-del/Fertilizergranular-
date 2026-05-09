@@ -1,0 +1,569 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#0a1628;color:#fff;min-height:100vh}
+#game{min-height:100vh;display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;animation:fi .4s ease}
+.screen.active{display:flex}
+@keyframes fi{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.tag{background:rgba(74,222,128,.15);border:1px solid rgba(74,222,128,.3);color:#4ade80;font-size:10px;font-weight:700;letter-spacing:2px;padding:5px 14px;border-radius:20px;text-transform:uppercase;margin-bottom:16px}
+h1{font-size:clamp(22px,4vw,42px);font-weight:700;text-align:center;line-height:1.2;margin-bottom:10px}
+.glow{background:linear-gradient(135deg,#fff 50%,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{font-size:13px;color:rgba(255,255,255,.5);text-align:center;margin-bottom:24px;line-height:1.6;max-width:520px}
+.btn{display:inline-block;background:#4ade80;color:#0a1628;font-size:14px;font-weight:700;padding:12px 28px;border-radius:24px;border:none;cursor:pointer;transition:.2s;margin:4px}
+.btn:hover{background:#22c55e;transform:translateY(-1px)}
+.btn-out{background:transparent;color:#4ade80;border:1.5px solid rgba(74,222,128,.4);font-size:13px;font-weight:600;padding:10px 22px;border-radius:20px;cursor:pointer;transition:.2s;margin:4px}
+.btn-out:hover{background:rgba(74,222,128,.1)}
+.btn-red{background:#ef4444;color:#fff}
+.btn-red:hover{background:#dc2626}
+.hud{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.hud-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 16px;text-align:center}
+.hud-v{font-size:18px;font-weight:700;color:#4ade80}
+.hud-l{font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;text-transform:uppercase;letter-spacing:1px}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:18px 20px;margin-bottom:12px;width:100%;max-width:640px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:8px;color:#fff}
+.card p{font-size:12px;color:rgba(255,255,255,.6);line-height:1.6}
+.progress{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin:8px 0}
+.progress-fill{height:100%;border-radius:4px;background:#4ade80;transition:width .5s}
+.opt{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 18px;cursor:pointer;transition:.2s;width:100%;max-width:560px;text-align:left;font-size:13px;color:rgba(255,255,255,.85);margin-bottom:8px;display:block}
+.opt:hover{background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.3)}
+.opt.correct{background:rgba(74,222,128,.15);border-color:#4ade80;color:#4ade80}
+.opt.wrong{background:rgba(239,68,68,.12);border-color:#ef4444;color:#fca5a5}
+.fact-box{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:12px;padding:14px 18px;font-size:12px;color:rgba(255,255,255,.75);line-height:1.6;max-width:560px;margin-top:10px}
+.fact-box strong{color:#93c5fd}
+canvas{border-radius:12px;display:block}
+.slider-wrap{display:flex;align-items:center;gap:10px;margin:8px 0;width:100%;max-width:500px}
+.slider-wrap label{font-size:12px;color:rgba(255,255,255,.6);min-width:130px}
+.slider-wrap input[type=range]{flex:1;accent-color:#4ade80}
+.slider-wrap span{font-size:12px;font-weight:700;color:#4ade80;min-width:44px;text-align:right}
+.bar-row{margin:6px 0;width:100%;max-width:500px}
+.bar-lbl{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.5);margin-bottom:3px}
+.bar-track{height:10px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;transition:width .4s}
+.stage-badge{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.25);border-radius:8px;padding:4px 12px;font-size:11px;color:#4ade80;font-weight:700;margin-bottom:8px;display:inline-block}
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.result-row:last-child{border:none}
+.stars{font-size:24px;letter-spacing:4px}
+</style>
+
+<div id="game">
+
+<div class="screen active" id="sc-title">
+  <div class="tag">CHE-346 · NUST · Particulate Technology</div>
+  <h1 class="glow">Fertilizer Granule<br>Science Lab Game</h1>
+  <p class="sub">You are a chemical engineer at SCME, NUST. Your mission: optimize fertilizer granules for maximum strength, minimum attrition, and efficient soil mixing. Play through 5 lab stages and solve the real research problem!</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:20px">
+    <div class="hud-item"><div class="hud-v">5</div><div class="hud-l">Lab Stages</div></div>
+    <div class="hud-item"><div class="hud-v">20</div><div class="hud-l">Challenges</div></div>
+    <div class="hud-item"><div class="hud-v">1000</div><div class="hud-l">Max Score</div></div>
+  </div>
+  <button class="btn" onclick="startGame()">▶ Start Lab</button>
+  <div style="margin-top:20px;font-size:11px;color:rgba(255,255,255,.3)">Based on real CHE-346 project by Group of 8</div>
+</div>
+
+<div class="screen" id="sc-stage-intro">
+  <div class="tag" id="si-tag">Stage 1 of 5</div>
+  <div style="font-size:40px;margin-bottom:12px" id="si-icon">🌧️</div>
+  <h1 id="si-title">Moisture Control Lab</h1>
+  <p class="sub" id="si-desc">Study how moisture content affects granule strength and decide the optimal formulation.</p>
+  <div class="card" style="max-width:500px">
+    <h3 id="si-objective-title">Learning Objective</h3>
+    <p id="si-objective"></p>
+  </div>
+  <button class="btn" id="si-btn" onclick="enterStage()">Enter Lab →</button>
+</div>
+
+<div class="screen" id="sc-sim">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-v" id="sim-score">0</div><div class="hud-l">Score</div></div>
+    <div class="hud-item"><div class="hud-v" id="sim-stage-lbl">Stage 1</div><div class="hud-l">Current</div></div>
+    <div class="hud-item"><div class="hud-v" id="sim-lives">❤️❤️❤️</div><div class="hud-l">Lives</div></div>
+  </div>
+  <div id="sim-content" style="width:100%;max-width:640px"></div>
+</div>
+
+<div class="screen" id="sc-quiz">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-v" id="q-score">0</div><div class="hud-l">Score</div></div>
+    <div class="hud-item"><div class="hud-v" id="q-num">Q1/4</div><div class="hud-l">Question</div></div>
+    <div class="hud-item"><div class="hud-v" id="q-streak">0🔥</div><div class="hud-l">Streak</div></div>
+  </div>
+  <div style="width:100%;max-width:560px;margin-bottom:12px">
+    <div class="stage-badge" id="q-stage-badge">Stage 1</div>
+    <div class="progress"><div class="progress-fill" id="q-progress" style="width:0%"></div></div>
+  </div>
+  <div class="card" style="max-width:560px;margin-bottom:12px">
+    <p style="font-size:11px;color:rgba(255,255,255,.45);margin-bottom:6px" id="q-context"></p>
+    <h3 id="q-text" style="font-size:14px;line-height:1.5"></h3>
+  </div>
+  <div id="q-opts" style="width:100%;max-width:560px"></div>
+  <div id="q-fact" class="fact-box" style="display:none"></div>
+  <button class="btn" id="q-next-btn" style="display:none;margin-top:12px" onclick="nextQuestion()">Next →</button>
+</div>
+
+<div class="screen" id="sc-stage-result">
+  <div class="tag" id="sr-tag">Stage Complete!</div>
+  <div style="font-size:48px;margin-bottom:8px" id="sr-icon">🏆</div>
+  <h1 id="sr-title">Moisture Lab Passed!</h1>
+  <div class="stars" id="sr-stars">⭐⭐⭐</div>
+  <div class="card" style="max-width:480px;margin-top:16px">
+    <div class="result-row"><span>Questions correct</span><span id="sr-correct" style="color:#4ade80;font-weight:700"></span></div>
+    <div class="result-row"><span>Stage score</span><span id="sr-pts" style="color:#4ade80;font-weight:700"></span></div>
+    <div class="result-row"><span>Total score</span><span id="sr-total" style="color:#fff;font-weight:700"></span></div>
+  </div>
+  <div class="card" style="max-width:480px;background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.2)">
+    <h3 style="color:#4ade80;font-size:13px;margin-bottom:6px">Key Takeaway</h3>
+    <p id="sr-takeaway"></p>
+  </div>
+  <button class="btn" id="sr-btn" onclick="nextStage()" style="margin-top:16px">Next Stage →</button>
+</div>
+
+<div class="screen" id="sc-final">
+  <div class="tag">Mission Complete!</div>
+  <div style="font-size:52px;margin-bottom:12px">🌾</div>
+  <h1 class="glow">Lab Research Complete!</h1>
+  <p class="sub">You have successfully investigated all five aspects of fertilizer granule optimization. Here is your full research report:</p>
+  <div class="card" style="max-width:520px">
+    <div class="result-row"><span>Stage 1: Moisture Control</span><span id="f-s1" style="color:#4ade80;font-weight:700"></span></div>
+    <div class="result-row"><span>Stage 2: Agglomeration</span><span id="f-s2" style="color:#4ade80;font-weight:700"></span></div>
+    <div class="result-row"><span>Stage 3: Binder Selection</span><span id="f-s3" style="color:#4ade80;font-weight:700"></span></div>
+    <div class="result-row"><span>Stage 4: Attrition Testing</span><span id="f-s4" style="color:#4ade80;font-weight:700"></span></div>
+    <div class="result-row"><span>Stage 5: Soil Mixing</span><span id="f-s5" style="color:#4ade80;font-weight:700"></span></div>
+    <div style="border-top:1px solid rgba(74,222,128,.2);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:14px;font-weight:700">Final Score</span>
+      <span style="font-size:22px;font-weight:700;color:#4ade80" id="f-total">0</span>
+    </div>
+  </div>
+  <div class="card" style="max-width:520px;background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.2)">
+    <h3 style="color:#4ade80;margin-bottom:8px;font-size:14px">Optimal Granule Formula (Your Recommendation)</h3>
+    <p style="font-size:12px;color:rgba(255,255,255,.75);line-height:1.7">
+      Moisture: <strong style="color:#fff">10–14%</strong> &nbsp;|&nbsp; Binder: <strong style="color:#fff">Starch 3–4%</strong> &nbsp;|&nbsp; Size: <strong style="color:#fff">2–4 mm</strong><br>
+      Drum speed: <strong style="color:#fff">20–30 RPM</strong> &nbsp;|&nbsp; Mixing index: <strong style="color:#fff">&gt; 0.75</strong><br>
+      Expected attrition: <strong style="color:#fff">&lt; 5%</strong> &nbsp;|&nbsp; Strength: <strong style="color:#fff">&gt; 10 N</strong>
+    </p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px">
+    <button class="btn" onclick="restartGame()">↺ Play Again</button>
+    <button class="btn-out" onclick="sendPrompt('Explain the optimal fertilizer granule formula and why these parameters work best')">Ask Claude ↗</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const STAGES=[
+{id:1,icon:'🌧️',title:'Moisture Control Lab',desc:'Investigate how moisture content affects granule strength. Find the sweet spot!',objective:'Understand the relationship between moisture % and compressive strength of fertilizer granules.',takeaway:'Optimal moisture (10–14%) creates strong capillary bridges between particles, maximizing strength. Too dry = weak bonds. Too wet = granule softening and collapse.',simType:'moisture',
+questions:[
+{ctx:'Problem: Farmers report granules crumbling during transport.',q:'What is the PRIMARY mechanism by which moisture strengthens a fertilizer granule?',opts:['Moisture adds mass making granules heavier','Capillary liquid bridges between particles create cohesive forces','Moisture chemically reacts with fertilizer','Moisture cools the granule reducing thermal stress'],correct:1,fact:'Liquid bridges form at particle contact points. Surface tension of water creates capillary suction forces that pull particles together — this is the core granulation mechanism.'},
+{ctx:'You measure granules at 5% and 20% moisture.',q:'Which moisture level gives HIGHEST compressive strength?',opts:['5% moisture — very dry, hard granules','20% moisture — fully saturated','10–14% moisture — optimal capillary saturation','0% moisture — completely dry'],correct:2,fact:'At 10–14% moisture, liquid bridges are fully formed but granules are not over-saturated. Over-wetting reduces inter-particle friction and weakens the structure.'},
+{ctx:'Attrition test: which moisture produces LEAST fines during transport?',q:'Select the moisture level with lowest attrition index:',opts:['2% moisture','8% moisture','12% moisture','22% moisture'],correct:2,fact:'At 12% moisture (with optimal binder), granules have maximum surface hardness and internal cohesion, minimizing fines generation during handling and transport.'},
+{ctx:'You must recommend a moisture setting for production.',q:'What is the RECOMMENDED moisture range for fertilizer granulation?',opts:['1–5% (very dry)','10–14% (optimal)','18–22% (wet)','25–30% (saturated)'],correct:1,fact:'10–14% is the industry-accepted optimal range. It balances green strength (wet granule stability) and dry strength after oven drying, while keeping porosity in the acceptable 30–45% range.'}
+]},
+
+{id:2,icon:'⚙️',title:'Agglomeration Drum Lab',desc:'Control the rotary drum granulator. Set the right speed and spray rate to build perfect granules!',objective:'Evaluate how drum RPM, binder spray rate, and particle feed size influence granule formation and PSD.',takeaway:'Optimal drum speed (20–30 RPM) with moderate binder spray (3–5 units) produces uniform granules. Too fast causes breakage; too slow means poor mixing and no agglomeration.',simType:'drum',
+questions:[
+{ctx:'You set drum RPM to 60 — granules fly apart.',q:'Why does EXCESSIVE drum speed cause poor granule formation?',opts:['Centrifugal forces exceed cohesive liquid bridge forces, breaking forming granules','High speed heats the drum, evaporating moisture','Fast speed adds too much binder','High RPM increases particle size automatically'],correct:0,fact:'When centrifugal force exceeds the capillary cohesion force of liquid bridges, newly forming granules break apart before consolidating. Optimal RPM keeps granules tumbling gently (snowball effect).'},
+{ctx:'Spray rate is set too low — granules do not grow.',q:'What happens with INSUFFICIENT binder spray rate?',opts:['Granules become too large','Insufficient liquid bridges form — particles remain unagglomerated','Granules become too round','Moisture evaporates too fast causing fires'],correct:1,fact:'Below a critical liquid saturation (typically S < 0.8), liquid bridges cannot form between all particle contact points, so nucleation and growth fail. Granules need a minimum binder coating to stick together.'},
+{ctx:'PSD analysis after 15 min at 25 RPM shows d50=2.8mm, span=0.4.',q:'This PSD result indicates:',opts:['Poor granulation — too wide a distribution','Excellent — narrow PSD means uniform granules ideal for soil mixing','Over-granulation — granules too large','Insufficient moisture was used'],correct:1,fact:'A narrow PSD (low Span = (d90-d10)/d50) means most granules are close to the target size. Uniform granules mix more evenly in soil and have predictable mechanical behavior.'},
+{ctx:'You need to scale up from 50g lab batch to 5 kg industrial.',q:'Which parameter is MOST critical to maintain during scale-up?',opts:['Total batch weight','Froude number (Fr = ω²r/g) — dimensionless drum speed','Color of the granules','Mixing time in minutes'],correct:1,fact:'The Froude number (Fr) governs the flow regime in rotating drums. Keeping Fr constant during scale-up ensures the same rolling/cascading behavior, producing equivalent granule size and strength. This is fundamental to granulation process design.'}
+]},
+
+{id:3,icon:'🔗',title:'Binder Selection Lab',desc:'Compare three low-cost binders. Pick the best one for strength vs cost!',objective:'Evaluate starch, molasses and bentonite as cost-effective binders and recommend the optimal choice.',takeaway:'Starch binder at 3–4% loading offers the best cost-performance ratio: good green strength, excellent dry strength, and attrition resistance at a fraction of PVA cost.',simType:'binder',
+questions:[
+{ctx:'Budget is Rs. 1,200 total for the experiment.',q:'Which binder offers BEST cost-performance for lab-scale granulation?',opts:['PVA (polyvinyl alcohol) — highest strength','Starch — cheap, effective, locally available','CMC (carboxymethylcellulose) — premium grade','Silica sol — industrial standard'],correct:1,fact:'Starch binder costs ~Rs.80/250g vs PVA at ~Rs.800/250g (10× more). Performance difference is only 15–20% in dry strength — making starch the optimal choice for both lab trials and cost-conscious production.'},
+{ctx:'Starch binder at 2% vs 5% loading — which is optimal?',q:'What happens if binder loading EXCEEDS the optimal 4%?',opts:['Strength increases proportionally','Porosity collapses — nutrient release slows; cost increases with no strength gain','Granules become smaller','Moisture content drops automatically'],correct:1,fact:'Above ~4% binder, inter-granular pores become blocked. This reduces porosity below 25% — slowing nutrient release in soil. Additionally, excess binder increases cost without proportional strength gain. The optimum is 3–4%.'},
+{ctx:'Molasses vs bentonite for attrition resistance:',q:'Which binder gives BETTER attrition resistance during transport?',opts:['Molasses — better adhesion from sugar content','Bentonite clay — platelet structure interlocks particles mechanically','Both are equal','Neither provides attrition resistance'],correct:1,fact:'Bentonite clay platelets interlock between particles, creating mechanical interlocking in addition to adhesive bonding. This gives 15–20% better attrition resistance than sugar-based binders at the same loading.'},
+{ctx:'Granules will be stored for 3 months before use.',q:'Which binder property is MOST important for long-term storage stability?',opts:['High initial green strength','Low hygroscopicity (moisture uptake) to prevent caking and strength loss','High solubility in water','Dark color for UV protection'],correct:1,fact:'Hygroscopic binders like molasses absorb moisture from humid air during storage, causing granule softening and inter-granule caking. Starch and bentonite have much lower hygroscopicity, maintaining granule strength over 3–6 months of storage.'}
+]},
+
+{id:4,icon:'🚛',title:'Attrition Testing Lab',desc:'Simulate transport conditions. Adjust granule properties to survive the journey to the field!',objective:'Investigate how granule strength and size affect attrition index during simulated bulk handling.',takeaway:'Granules >3mm with >8N compressive strength and starch binder achieve <5% attrition (industry standard), surviving bulk handling and transport without excess fines.',simType:'attrition',
+questions:[
+{ctx:'Industry standard: attrition index must be < 5%.',q:'A granule shows 18% attrition. What is the FIRST intervention?',opts:['Increase drum speed','Increase binder loading from 2% to 4% AND optimize moisture to 12%','Reduce granule size to 1mm','Stop the experiment'],correct:1,fact:'Attrition is primarily controlled by binder content and moisture. Doubling binder from 2% to 4% typically reduces attrition by 8–12 percentage points. Optimizing moisture to the 10–14% range adds another 3–5% reduction.'},
+{ctx:'Drop test: 1mm granules at 50cm drop height.',q:'Why do SMALLER granules show higher attrition than larger ones?',opts:['Smaller granules have less mass to resist impact forces','Larger granules have more interparticle bonds per unit volume and dissipate impact energy better through internal cracking without fragmentation','Small granules have higher moisture','Size does not affect attrition'],correct:1,fact:'Larger granules (3–5mm) have more particle-particle contact points across their cross section. When impacted, energy dissipates across more bonds before any bond breaks catastrophically. This is why industrial fertilizer granules target 2–5mm diameter.'},
+{ctx:'Transport simulation: 200cm drop, 5 repetitions.',q:'Which combination gives the LOWEST fines generation?',opts:['1mm granule, 2N strength, no binder','4mm granule, 12N strength, 4% starch binder','3mm granule, 5N strength, 1% binder','2mm granule, 8N strength, molasses'],correct:1,fact:'Large diameter (4mm) + high compressive strength (12N) + optimal binder (4% starch) is the strongest combination. Each factor multiplies: size reduces impact stress, strength resists fracture, binder holds fragments together.'},
+{ctx:'Attrition index = 3.2% — below the 5% target.',q:'This result means the granule formulation is:',opts:['Failing — must be reduced to 0%','Passing — meets industry standard for fertilizer transport','Too strong — over-engineered','Needs more testing before conclusion'],correct:1,fact:'An attrition index of 3.2% means 96.8% of granules survive intact after standard handling. The 5% threshold was established by the fertilizer industry to balance production cost with acceptable fines generation during bulk transport.'}
+]},
+
+{id:5,icon:'🌱',title:'Soil Mixing Efficiency Lab',desc:'Final challenge! Optimize granule size for maximum nutrient distribution in soil.',objective:'Determine the optimal granule size and distribution for maximum mixing uniformity index in agricultural soil.',takeaway:'Granules of 2–4mm with narrow PSD achieve mixing index M > 0.80 in typical agricultural soil, ensuring uniform nutrient distribution and maximizing crop yield.',simType:'mixing',
+questions:[
+{ctx:'Mixing test: 1mm granules vs 5mm granules in sandy loam.',q:'Which granule size gives MORE UNIFORM nutrient distribution?',opts:['1mm — smaller means better mixing','5mm — larger granules cover more area','2–4mm — matches soil pore structure for optimal percolation','Size does not matter for mixing'],correct:2,fact:'Granule-to-soil particle size ratio controls mixing behavior. At 2–4mm, granules percolate into soil pore spaces effectively. At 1mm they may segregate downward (too small); at 5mm they sit on the surface and resist mixing.'},
+{ctx:'Mixing uniformity index M = 0.45 measured after tilling.',q:'M = 0.45 indicates:',opts:['Excellent mixing — above industry target','Poor mixing — severe segregation, nutrient hot spots will form','Acceptable — meets minimum standard','Perfect uniformity'],correct:1,fact:'The mixing uniformity index M ranges from 0 (complete segregation) to 1 (perfect mixing). M < 0.6 indicates poor distribution with nutrient hot spots that cause crop damage and cold spots that cause deficiency. Target: M > 0.75.'},
+{ctx:'Segregation is observed — fertilizer granules settle at base of soil column.',q:'What causes percolation segregation in solid-solid mixing?',opts:['Chemical reactions between fertilizer and soil','Large size ratio between granules and soil particles — small particles percolate through gaps between large ones','Temperature differences','Magnetic forces between particles'],correct:1,fact:'Percolation segregation occurs when the granule/soil size ratio exceeds ~3:1. Smaller fertilizer particles fall through gaps between larger soil aggregates, settling at the bottom. Solution: match granule size more closely to soil aggregate size.'},
+{ctx:'Final recommendation for the NUST research project.',q:'What is the OPTIMAL granule diameter for mixed agricultural soil (soil d50 ≈ 1.5mm)?',opts:['0.5mm — finer than soil','1.5mm — same as soil (worst case for percolation)','2.5–4mm — slightly larger, good percolation mixing','8mm — very large for surface application'],correct:2,fact:'2.5–4mm granules give the best balance: large enough to avoid percolation segregation through soil pores, small enough to be incorporated by tillage. This size range achieves M > 0.78 in standard agricultural soil — the project recommendation for Pakistani fertilizer manufacturing.'}
+]}
+];
+
+let state={score:0,stageIdx:0,qIdx:0,streak:0,lives:3,stageScores:[0,0,0,0,0],stageCorrect:[0,0,0,0,0],simDone:false,qAnswered:false};
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+function startGame(){state={score:0,stageIdx:0,qIdx:0,streak:0,lives:3,stageScores:[0,0,0,0,0],stageCorrect:[0,0,0,0,0],simDone:false,qAnswered:false};showStageIntro();}
+
+function showStageIntro(){
+  const s=STAGES[state.stageIdx];
+  document.getElementById('si-tag').textContent='Stage '+(state.stageIdx+1)+' of 5';
+  document.getElementById('si-icon').textContent=s.icon;
+  document.getElementById('si-title').textContent=s.title;
+  document.getElementById('si-desc').textContent=s.desc;
+  document.getElementById('si-objective').textContent=s.objective;
+  state.simDone=false;state.qIdx=0;state.qAnswered=false;
+  show('sc-stage-intro');
+}
+
+function enterStage(){
+  const s=STAGES[state.stageIdx];
+  buildSim(s);
+  show('sc-sim');
+}
+
+function buildSim(stage){
+  const el=document.getElementById('sim-content');
+  document.getElementById('sim-stage-lbl').textContent='Stage '+(state.stageIdx+1);
+  document.getElementById('sim-score').textContent=state.score;
+  document.getElementById('sim-lives').textContent='❤️'.repeat(state.lives);
+
+  if(stage.simType==='moisture'){
+    el.innerHTML=`
+    <div class="stage-badge">🌧️ Moisture Control Lab — Interactive</div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Granule Formation Simulator</h3>
+      <div class="slider-wrap"><label>Moisture Content (%)</label><input type="range" min="2" max="25" value="10" step="1" id="sl-moist" oninput="updateMoistureSim()"><span id="v-moist">10%</span></div>
+      <div class="slider-wrap"><label>Binder Loading (%)</label><input type="range" min="0" max="8" value="3" step="1" id="sl-bind" oninput="updateMoistureSim()"><span id="v-bind">3%</span></div>
+      <div style="margin-top:14px">
+        <div class="bar-row"><div class="bar-lbl"><span>Compressive Strength</span><span id="v-str">—</span></div><div class="bar-track"><div class="bar-fill" id="b-str" style="width:0%;background:#4ade80"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl"><span>Attrition Index (lower=better)</span><span id="v-att">—</span></div><div class="bar-track"><div class="bar-fill" id="b-att" style="width:0%;background:#ef4444"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl"><span>Porosity</span><span id="v-por">—</span></div><div class="bar-track"><div class="bar-fill" id="b-por" style="width:0%;background:#93c5fd"></div></div></div>
+      </div>
+      <div id="moist-msg" style="margin-top:10px;font-size:12px;padding:10px 14px;border-radius:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);color:rgba(255,255,255,.75)"></div>
+    </div>
+    <button class="btn" onclick="completeSim()" style="margin-top:4px">✓ Record Findings & Take Quiz →</button>`;
+    updateMoistureSim();
+  } else if(stage.simType==='drum'){
+    el.innerHTML=`
+    <div class="stage-badge">⚙️ Agglomeration Drum — Interactive</div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Rotary Drum Granulator</h3>
+      <div class="slider-wrap"><label>Drum Speed (RPM)</label><input type="range" min="5" max="60" value="20" step="1" id="sl-rpm" oninput="updateDrumSim()"><span id="v-rpm">20</span></div>
+      <div class="slider-wrap"><label>Binder Spray Rate</label><input type="range" min="1" max="10" value="4" step="1" id="sl-spr" oninput="updateDrumSim()"><span id="v-spr">4</span></div>
+      <div class="slider-wrap"><label>Feed Particle Size (mm)</label><input type="range" min="1" max="6" value="2" step="1" id="sl-feed" oninput="updateDrumSim()"><span id="v-feed">2</span></div>
+      <div style="margin-top:14px">
+        <div class="bar-row"><div class="bar-lbl"><span>Granule Growth Rate</span><span id="v-grow">—</span></div><div class="bar-track"><div class="bar-fill" id="b-grow" style="width:0%;background:#fcd34d"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl"><span>PSD Uniformity</span><span id="v-psd">—</span></div><div class="bar-track"><div class="bar-fill" id="b-psd" style="width:0%;background:#4ade80"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl"><span>Predicted d50 (mm)</span><span id="v-d50">—</span></div><div class="bar-track"><div class="bar-fill" id="b-d50" style="width:0%;background:#93c5fd"></div></div></div>
+      </div>
+      <canvas id="drum-canvas" width="580" height="120" style="width:100%;margin-top:10px;background:rgba(0,0,0,.3)"></canvas>
+      <div id="drum-msg" style="margin-top:8px;font-size:12px;padding:10px 14px;border-radius:8px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);color:rgba(255,255,255,.75)"></div>
+    </div>
+    <button class="btn" onclick="completeSim()">✓ Record Findings & Take Quiz →</button>`;
+    updateDrumSim();animDrum();
+  } else if(stage.simType==='binder'){
+    el.innerHTML=`
+    <div class="stage-badge">🔗 Binder Selection — Compare & Decide</div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Binder Comparison Lab</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        <button class="btn" onclick="selectBind('starch')" id="bb-starch" style="font-size:11px;padding:8px 14px">Starch</button>
+        <button class="btn-out" onclick="selectBind('molasses')" id="bb-molasses" style="font-size:11px;padding:8px 14px">Molasses</button>
+        <button class="btn-out" onclick="selectBind('bentonite')" id="bb-bentonite" style="font-size:11px;padding:8px 14px">Bentonite</button>
+        <button class="btn-out" onclick="selectBind('pva')" id="bb-pva" style="font-size:11px;padding:8px 14px">PVA (ref)</button>
+      </div>
+      <div id="bind-name" style="font-size:15px;font-weight:700;margin-bottom:10px"></div>
+      <div class="bar-row"><div class="bar-lbl"><span>Green Strength</span><span id="v-gs">—</span></div><div class="bar-track"><div class="bar-fill" id="b-gs" style="background:#4ade80"></div></div></div>
+      <div class="bar-row"><div class="bar-lbl"><span>Dry Strength</span><span id="v-ds">—</span></div><div class="bar-track"><div class="bar-fill" id="b-ds" style="background:#4ade80"></div></div></div>
+      <div class="bar-row"><div class="bar-lbl"><span>Attrition Resistance</span><span id="v-ar">—</span></div><div class="bar-track"><div class="bar-fill" id="b-ar" style="background:#93c5fd"></div></div></div>
+      <div class="bar-row"><div class="bar-lbl"><span>Cost (higher=cheaper)</span><span id="v-ce">—</span></div><div class="bar-track"><div class="bar-fill" id="b-ce" style="background:#fcd34d"></div></div></div>
+      <div id="bind-msg" style="margin-top:10px;font-size:12px;padding:10px 14px;border-radius:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);color:rgba(255,255,255,.75)"></div>
+    </div>
+    <button class="btn" onclick="completeSim()">✓ Record Findings & Take Quiz →</button>`;
+    selectBind('starch');
+  } else if(stage.simType==='attrition'){
+    el.innerHTML=`
+    <div class="stage-badge">🚛 Attrition Testing — Drop Test Simulator</div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Drop Test Simulation</h3>
+      <div class="slider-wrap"><label>Drop Height (cm)</label><input type="range" min="10" max="200" value="80" step="10" id="sl-drop" oninput="updateAttrSim()"><span id="v-drop">80</span></div>
+      <div class="slider-wrap"><label>Granule Strength (N)</label><input type="range" min="1" max="20" value="8" step="1" id="sl-gstr" oninput="updateAttrSim()"><span id="v-gstr">8</span></div>
+      <div class="slider-wrap"><label>Binder Loading (%)</label><input type="range" min="0" max="6" value="3" step="1" id="sl-bld" oninput="updateAttrSim()"><span id="v-bld">3</span></div>
+      <div style="margin-top:14px">
+        <div class="bar-row"><div class="bar-lbl"><span>Fines Generated (%)</span><span id="v-fines" style="color:#ef4444">—</span></div><div class="bar-track"><div class="bar-fill" id="b-fines" style="background:#ef4444"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl"><span>Survival Rate (%)</span><span id="v-surv" style="color:#4ade80">—</span></div><div class="bar-track"><div class="bar-fill" id="b-surv" style="background:#4ade80"></div></div></div>
+      </div>
+      <canvas id="attr-canvas" width="580" height="100" style="width:100%;margin-top:10px;background:rgba(0,0,0,.3);border-radius:8px"></canvas>
+      <div id="attr-msg" style="margin-top:8px;font-size:12px;padding:10px 14px;border-radius:8px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);color:rgba(255,255,255,.75)"></div>
+    </div>
+    <button class="btn" onclick="completeSim()">✓ Record Findings & Take Quiz →</button>`;
+    updateAttrSim();
+  } else if(stage.simType==='mixing'){
+    el.innerHTML=`
+    <div class="stage-badge">🌱 Soil Mixing Efficiency — Final Lab</div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Soil Mixing Simulator</h3>
+      <div class="slider-wrap"><label>Granule Size (mm)</label><input type="range" min="0.5" max="8" value="3" step="0.5" id="sl-gsz" oninput="updateMixSim()"><span id="v-gsz">3.0</span></div>
+      <div class="slider-wrap"><label>Soil Particle Size (mm)</label><input type="range" min="0.1" max="3" value="1" step="0.1" id="sl-ssz" oninput="updateMixSim()"><span id="v-ssz">1.0</span></div>
+      <div class="slider-wrap"><label>Tilling Energy</label><input type="range" min="1" max="10" value="5" step="1" id="sl-til" oninput="updateMixSim()"><span id="v-til">5</span></div>
+      <div style="margin-top:14px">
+        <div class="bar-row"><div class="bar-lbl"><span>Mixing Uniformity Index (M)</span><span id="v-mix">—</span></div><div class="bar-track"><div class="bar-fill" id="b-mix" style="background:#4ade80"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl"><span>Segregation Risk</span><span id="v-seg">—</span></div><div class="bar-track"><div class="bar-fill" id="b-seg" style="background:#ef4444"></div></div></div>
+      </div>
+      <canvas id="mix-canvas" width="580" height="120" style="width:100%;margin-top:10px;background:rgba(0,0,0,.3);border-radius:8px"></canvas>
+      <div id="mix-msg" style="margin-top:8px;font-size:12px;padding:10px 14px;border-radius:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);color:rgba(255,255,255,.75)"></div>
+    </div>
+    <button class="btn" onclick="completeSim()">✓ Record Findings & Take Quiz →</button>`;
+    updateMixSim();animMix();
+  }
+}
+
+function updateMoistureSim(){
+  const m=+document.getElementById('sl-moist').value;
+  const b=+document.getElementById('sl-bind').value;
+  document.getElementById('v-moist').textContent=m+'%';
+  document.getElementById('v-bind').textContent=b+'%';
+  let str=m<5?1.5+b*0.2:m<=14?m*0.72+b*0.55:Math.max(1,m*0.35-1+b*0.3);
+  str=Math.min(str,14);
+  let att=m>18?38:m>14?26:m>10?16:m>7?20:28;att=Math.max(2,att-b*2);
+  let por=Math.round(62-m*1.3-b*1.8);por=Math.max(18,Math.min(62,por));
+  document.getElementById('v-str').textContent=str.toFixed(1)+' N';
+  document.getElementById('v-att').textContent=Math.round(att)+'%';
+  document.getElementById('v-por').textContent=por+'%';
+  document.getElementById('b-str').style.width=Math.min(100,str/14*100)+'%';
+  document.getElementById('b-att').style.width=Math.min(100,att)+'%';
+  document.getElementById('b-por').style.width=por+'%';
+  const msg=m<6?'Too dry — weak bonds. Capillary bridges cannot form properly.':m<=14?'Optimal range! Strong capillary bridges forming. Target achieved.':'Over-wet — granule softening and pore collapse. Reduce moisture.';
+  document.getElementById('moist-msg').textContent=msg;
+}
+
+function updateDrumSim(){
+  const rpm=+document.getElementById('sl-rpm').value;
+  const spr=+document.getElementById('sl-spr').value;
+  const feed=+document.getElementById('sl-feed').value;
+  document.getElementById('v-rpm').textContent=rpm;
+  document.getElementById('v-spr').textContent=spr;
+  document.getElementById('v-feed').textContent=feed;
+  let grow=rpm>10&&rpm<40&&spr>3?80:rpm>40?35:spr<2?20:55;
+  let psd=rpm>10&&rpm<35&&spr>2?75:rpm>45?30:40;
+  let d50=((feed*0.9)+(spr*0.35)+(rpm*0.02)).toFixed(1);
+  d50=Math.min(8,Math.max(1,+d50));
+  document.getElementById('v-grow').textContent=grow>65?'High (optimal)':grow>45?'Moderate':'Low';
+  document.getElementById('v-psd').textContent=psd>60?'Narrow (good)':'Wide (segregation risk)';
+  document.getElementById('v-d50').textContent=d50.toFixed(1)+' mm';
+  document.getElementById('b-grow').style.width=grow+'%';
+  document.getElementById('b-psd').style.width=psd+'%';
+  document.getElementById('b-d50').style.width=Math.min(100,d50/8*100)+'%';
+  const msg=rpm>40?'RPM too high — centrifugal forces exceed cohesion. Reduce speed!':rpm<10?'Too slow — poor tumbling, no agglomeration.':spr<2?'Insufficient binder — particles stay unbound.':'Good parameters — granules growing uniformly via snowball mechanism.';
+  document.getElementById('drum-msg').textContent=msg;
+}
+
+let drumAF=null;
+function animDrum(){
+  const c=document.getElementById('drum-canvas');if(!c)return;
+  const ctx=c.getContext('2d');
+  const pts=[];
+  for(let i=0;i<40;i++)pts.push({x:50+Math.random()*480,y:20+Math.random()*80,r:2+Math.random()*4,vx:(Math.random()-0.5)*1.5,vy:(Math.random()-0.5)*1.5,merged:false});
+  let t=0;
+  function frame(){
+    ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,0,c.width,c.height);
+    const rpm=document.getElementById('sl-rpm')?+document.getElementById('sl-rpm').value:20;
+    pts.forEach(p=>{
+      p.x+=p.vx*(rpm/20);p.y+=p.vy;
+      if(p.x<p.r||p.x>c.width-p.r)p.vx*=-1;
+      if(p.y<p.r||p.y>c.height-p.r)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.merged?'rgba(74,222,128,.85)':'rgba(147,197,253,.7)';ctx.fill();
+    });
+    if(t%30===0&&pts.length>5){
+      const a=pts[Math.floor(Math.random()*pts.length)];const b2=pts[Math.floor(Math.random()*pts.length)];
+      if(a!==b2){const dx=a.x-b2.x,dy=a.y-b2.y;if(Math.sqrt(dx*dx+dy*dy)<20){a.r=Math.min(a.r+b2.r*.4,12);a.merged=true;b2.r=0.3;}}
+    }
+    t++;
+    drumAF=requestAnimationFrame(frame);
+  }
+  if(drumAF)cancelAnimationFrame(drumAF);frame();
+}
+
+const BINDS={starch:{name:'Starch Binder',gs:65,ds:70,ar:72,ce:85,msg:'Best cost-performance. Locally available, cheap. Recommended for this project.'},molasses:{name:'Molasses Binder',gs:55,ds:62,ar:60,ce:90,msg:'Cheapest option. Moderate performance. Hygroscopic — watch storage conditions.'},bentonite:{name:'Bentonite Clay',gs:50,ds:78,ar:85,ce:75,msg:'Best attrition resistance. Clay platelets mechanically interlock particles.'},pva:{name:'PVA (Reference)',gs:88,ds:92,ar:94,ce:10,msg:'Best performance but 10x more expensive. Use only as benchmark.'}};
+function selectBind(k){
+  const b=BINDS[k];
+  document.getElementById('bind-name').textContent=b.name;
+  document.getElementById('b-gs').style.width=b.gs+'%';document.getElementById('v-gs').textContent=(b.gs/10).toFixed(1)+' N';
+  document.getElementById('b-ds').style.width=b.ds+'%';document.getElementById('v-ds').textContent=(b.ds/10).toFixed(1)+' N';
+  document.getElementById('b-ar').style.width=b.ar+'%';document.getElementById('v-ar').textContent=b.ar+'%';
+  document.getElementById('b-ce').style.width=b.ce+'%';document.getElementById('v-ce').textContent=b.ce>80?'Very cheap':b.ce>60?'Cheap':b.ce>30?'Medium':'Expensive';
+  document.getElementById('bind-msg').textContent=b.msg;
+  Object.keys(BINDS).forEach(bk=>{const el=document.getElementById('bb-'+bk);if(el)el.className=bk===k?'btn':'btn-out';});
+}
+
+function updateAttrSim(){
+  const drop=+document.getElementById('sl-drop').value;
+  const gstr=+document.getElementById('sl-gstr').value;
+  const bld=+document.getElementById('sl-bld').value;
+  document.getElementById('v-drop').textContent=drop;
+  document.getElementById('v-gstr').textContent=gstr;
+  document.getElementById('v-bld').textContent=bld;
+  let fines=Math.round(drop*0.18-gstr*1.5-bld*2.5+10);fines=Math.max(1,Math.min(85,fines));
+  const surv=100-fines;
+  document.getElementById('v-fines').textContent=fines+'%';
+  document.getElementById('v-surv').textContent=surv+'%';
+  document.getElementById('b-fines').style.width=fines+'%';
+  document.getElementById('b-surv').style.width=surv+'%';
+  const msg=fines<5?'Excellent! Meets industry standard (<5% fines). Production ready.':fines<15?'Moderate — increase binder loading or granule strength to meet target.':'High attrition! Fails industry standard. Major formulation change needed.';
+  document.getElementById('attr-msg').textContent=msg;
+  drawAttr(fines);
+}
+
+function drawAttr(fines){
+  const c=document.getElementById('attr-canvas');if(!c)return;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(0,c.height-20,c.width,20);
+  const intact=Math.max(0,Math.round(8*(1-fines/100)));
+  for(let i=0;i<intact;i++){ctx.beginPath();ctx.arc(40+i*60,c.height-35,12,0,Math.PI*2);ctx.fillStyle='rgba(74,222,128,.85)';ctx.fill();}
+  const broken=8-intact;
+  for(let i=0;i<broken;i++){const bx=40+i*60;ctx.beginPath();ctx.arc(bx,c.height-35,8,0,Math.PI*2);ctx.fillStyle='rgba(239,68,68,.7)';ctx.fill();for(let f=0;f<4;f++){ctx.beginPath();ctx.arc(bx+(Math.random()-0.5)*28,c.height-22+(Math.random()-0.5)*10,2,0,Math.PI*2);ctx.fillStyle='rgba(239,68,68,.4)';ctx.fill();}}
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='11px sans-serif';
+  ctx.fillText('Intact: '+intact+'/8',10,16);ctx.fillStyle='rgba(239,68,68,.7)';ctx.fillText('Broken: '+broken+'/8',110,16);
+}
+
+function updateMixSim(){
+  const gsz=+document.getElementById('sl-gsz').value;
+  const ssz=+document.getElementById('sl-ssz').value;
+  const til=+document.getElementById('sl-til').value;
+  document.getElementById('v-gsz').textContent=gsz.toFixed(1);
+  document.getElementById('v-ssz').textContent=ssz.toFixed(1);
+  document.getElementById('v-til').textContent=til;
+  const ratio=gsz/ssz;
+  let mix=0.9-(ratio>4?0.3:ratio>2?0.1:0)+(til*0.03)-0.2;mix=Math.max(0.15,Math.min(0.98,mix));
+  let seg=ratio>4?70:ratio>2.5?40:ratio<0.8?60:20;seg=Math.max(5,seg-til*3);
+  document.getElementById('v-mix').textContent=mix.toFixed(2);
+  document.getElementById('v-seg').textContent=seg>50?'High':seg>25?'Medium':'Low';
+  document.getElementById('b-mix').style.width=(mix*100)+'%';
+  document.getElementById('b-seg').style.width=seg+'%';
+  const msg=mix>0.75?'Excellent mixing (M>0.75)! Uniform nutrient distribution achieved.':mix>0.55?'Moderate mixing. Adjust granule size closer to 2–4mm range.':'Poor mixing. Severe segregation risk. Nutrient hot spots will form.';
+  document.getElementById('mix-msg').textContent=msg;
+}
+
+let mixAF=null,mixPts=[];
+function animMix(){
+  const c=document.getElementById('mix-canvas');if(!c)return;
+  const ctx=c.getContext('2d');
+  if(mixAF)cancelAnimationFrame(mixAF);
+  mixPts=[];
+  for(let i=0;i<60;i++)mixPts.push({x:Math.random()*c.width,y:Math.random()*c.height,r:3+Math.random()*3,t:'soil',vy:0,vx:0});
+  for(let i=0;i<15;i++)mixPts.push({x:c.width/4+Math.random()*c.width/2,y:5,r:5+Math.random()*4,t:'fert',vx:(Math.random()-0.5)*2,vy:1+Math.random()*2});
+  function frame(){
+    ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='rgba(100,60,20,.2)';ctx.fillRect(0,0,c.width,c.height);
+    const til=document.getElementById('sl-til')?+document.getElementById('sl-til').value:5;
+    mixPts.forEach(p=>{
+      if(p.t==='fert'){p.y+=p.vy;p.x+=p.vx+(Math.random()-0.5)*til*0.4;p.vx*=0.97;if(p.y>c.height-p.r){p.y=c.height-p.r;p.vy=0;}if(p.x<p.r)p.x=p.r;if(p.x>c.width-p.r)p.x=c.width-p.r;}
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.t==='soil'?'rgba(139,90,43,.55)':'rgba(74,222,128,.9)';ctx.fill();
+    });
+    mixAF=requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+function completeSim(){
+  if(drumAF){cancelAnimationFrame(drumAF);drumAF=null;}
+  if(mixAF){cancelAnimationFrame(mixAF);mixAF=null;}
+  startQuiz();
+}
+
+function startQuiz(){
+  state.qIdx=0;state.qAnswered=false;
+  const s=STAGES[state.stageIdx];
+  document.getElementById('q-stage-badge').textContent=s.icon+' '+s.title;
+  showQuestion();
+  show('sc-quiz');
+}
+
+function showQuestion(){
+  const s=STAGES[state.stageIdx];
+  const q=s.questions[state.qIdx];
+  document.getElementById('q-score').textContent=state.score;
+  document.getElementById('q-num').textContent='Q'+(state.qIdx+1)+'/4';
+  document.getElementById('q-streak').textContent=state.streak+'🔥';
+  document.getElementById('q-progress').style.width=(state.qIdx/4*100)+'%';
+  document.getElementById('q-context').textContent=q.ctx;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('q-fact').style.display='none';
+  document.getElementById('q-next-btn').style.display='none';
+  state.qAnswered=false;
+  const optsEl=document.getElementById('q-opts');
+  optsEl.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';btn.textContent=String.fromCharCode(65+i)+') '+o;
+    btn.onclick=()=>answerQ(i,btn);
+    optsEl.appendChild(btn);
+  });
+}
+
+function answerQ(idx,btn){
+  if(state.qAnswered)return;
+  state.qAnswered=true;
+  const s=STAGES[state.stageIdx];
+  const q=s.questions[state.qIdx];
+  const correct=idx===q.correct;
+  document.querySelectorAll('.opt').forEach((b,i)=>{
+    if(i===q.correct)b.className='opt correct';
+    else if(i===idx&&!correct)b.className='opt wrong';
+  });
+  const factEl=document.getElementById('q-fact');
+  factEl.innerHTML='<strong>'+(correct?'✓ Correct!':'✗ Incorrect — ')+'</strong> '+q.fact;
+  factEl.style.display='block';
+  if(correct){
+    const bonus=state.streak>=2?20:0;
+    const pts=50+bonus;
+    state.score+=pts;state.streak++;
+    state.stageScores[state.stageIdx]+=pts;
+    state.stageCorrect[state.stageIdx]++;
+  } else {
+    state.streak=0;state.lives=Math.max(0,state.lives-1);
+  }
+  document.getElementById('q-score').textContent=state.score;
+  document.getElementById('q-streak').textContent=state.streak+'🔥';
+  document.getElementById('q-next-btn').style.display='inline-block';
+}
+
+function nextQuestion(){
+  state.qIdx++;
+  if(state.qIdx>=4){showStageResult();}
+  else{showQuestion();}
+}
+
+function showStageResult(){
+  const s=STAGES[state.stageIdx];
+  const correct=state.stageCorrect[state.stageIdx];
+  const pts=state.stageScores[state.stageIdx];
+  const stars=correct>=4?'⭐⭐⭐':correct>=3?'⭐⭐':correct>=2?'⭐':'';
+  document.getElementById('sr-tag').textContent='Stage '+(state.stageIdx+1)+' Complete!';
+  document.getElementById('sr-icon').textContent=s.icon;
+  document.getElementById('sr-title').textContent=s.title+' — Done!';
+  document.getElementById('sr-stars').textContent=stars;
+  document.getElementById('sr-correct').textContent=correct+'/4';
+  document.getElementById('sr-pts').textContent='+'+pts+' pts';
+  document.getElementById('sr-total').textContent=state.score+' pts';
+  document.getElementById('sr-takeaway').textContent=s.takeaway;
+  const isLast=state.stageIdx===4;
+  document.getElementById('sr-btn').textContent=isLast?'🏆 See Final Results →':'Next Stage →';
+  show('sc-stage-result');
+}
+
+function nextStage(){
+  state.stageIdx++;
+  if(state.stageIdx>=5){showFinal();}
+  else{showStageIntro();}
+}
+
+function showFinal(){
+  for(let i=0;i<5;i++){
+    const c=state.stageCorrect[i];
+    const stars=c>=4?'⭐⭐⭐':c>=3?'⭐⭐':c>=2?'⭐':'—';
+    document.getElementById('f-s'+(i+1)).textContent=stars+' ('+c+'/4)';
+  }
+  document.getElementById('f-total').textContent=state.score+'/1000';
+  show('sc-final');
+}
+
+function restartGame(){startGame();}
+</script>
